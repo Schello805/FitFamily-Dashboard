@@ -7,7 +7,6 @@ import { ToastContainer } from "@/components/toast";
 import { TouchKeyboard } from "@/components/touch-keyboard";
 import { getDisplaySettings } from "@/lib/display-settings";
 import { automaticTheme } from "@/lib/theme";
-import { isWithinNightWindow } from "@/lib/display-time";
 
 export const metadata: Metadata = {
   title: "FitFamily Dashboard",
@@ -20,7 +19,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ebf2f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f2025" }
+    { media: "(prefers-color-scheme: dark)", color: "#000000" }
   ],
   colorScheme: "light dark",
   width: "device-width",
@@ -38,7 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var settings=${JSON.stringify(settings)};localStorage.setItem('fitfamily_display_settings',JSON.stringify(settings));var s=localStorage.getItem('fitfamily-theme')||'system';var night=${isWithinNightWindow.toString()};var d=s==='system'?night(new Date(),settings.nightStartTime,settings.nightEndTime,settings.timeZone):s==='dark';document.documentElement.setAttribute('data-theme',d?'dark':'light');document.documentElement.setAttribute('data-theme-setting',s);}catch(e){}})();`
+            __html: `(function(){try{var settings=${JSON.stringify(settings)};localStorage.setItem('fitfamily_display_settings',JSON.stringify(settings));var s=localStorage.getItem('fitfamily-theme')||'system';var d=s==='system'?document.documentElement.dataset.theme==='dark':s==='dark';document.documentElement.setAttribute('data-theme',d?'dark':'light');document.documentElement.setAttribute('data-theme-setting',s);}catch(e){}})();`
           }}
         />
       </head>

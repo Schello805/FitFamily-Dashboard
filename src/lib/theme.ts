@@ -1,11 +1,29 @@
 import { DEFAULT_DISPLAY_SETTINGS, type DisplaySettings } from "./display-settings-shared";
 import { isWithinNightWindow } from "./display-time";
+import { getTimes } from "suncalc";
 
 export type ThemeSetting = "system" | "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
 export const THEME_STORAGE_KEY = "fitfamily-theme";
 
+// Representative locations for the time zones in the display settings.
+const locations: Record<string, [number, number]> = {
+  "Europe/Berlin": [49.153, 10.552], // Bechhofen, same as the weather display
+  "Europe/London": [51.51, -0.13], "Europe/Paris": [48.86, 2.35],
+  "Europe/Vienna": [48.21, 16.37], "Europe/Zurich": [47.38, 8.54],
+  "Europe/Istanbul": [41.01, 28.98], UTC: [51.48, 0],
+  "America/New_York": [40.71, -74.01], "America/Los_Angeles": [34.05, -118.24],
+  "Asia/Tokyo": [35.68, 139.69], "Australia/Sydney": [-33.87, 151.21]
+};
+
 export function automaticTheme(clock: Date, settings = DEFAULT_DISPLAY_SETTINGS): ResolvedTheme {
+  const place = locations[settings.timeZone];
+  if (place) {
+    const { sunrise, sunset } = getTimes(clock, ...place);
+    if (Number.isFinite(+sunrise) && Number.isFinite(+sunset)) {
+      return clock >= sunrise && clock < sunset ? "light" : "dark";
+    }
+  }
   return isWithinNightWindow(clock, settings.nightStartTime, settings.nightEndTime, settings.timeZone) ? "dark" : "light";
 }
 

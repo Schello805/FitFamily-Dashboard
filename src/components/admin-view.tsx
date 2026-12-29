@@ -1022,7 +1022,7 @@ export function AdminView({
           <select value={displaySettings.timeZone} disabled={savingDisplay} onChange={event => void saveDisplaySettings({ timeZone: event.target.value })}>
             {Array.from(new Set([displaySettings.timeZone, ...TIME_ZONE_OPTIONS])).map(zone => <option key={zone} value={zone}>{zone === "Europe/Berlin" ? "Berlin · Deutschland (Standard)" : zone}</option>)}
           </select>
-          <small>Auto: tagsüber hell, im Nachtruhe-Zeitfenster dunkel. Sommer-/Winterzeit wird automatisch berücksichtigt.</small>
+          <small>Auto wechselt bei Sonnenuntergang auf Schwarz und bei Sonnenaufgang auf Hell. Für Europe/Berlin gilt Bechhofen, sonst die Stadt der Zeitzone (UTC: Greenwich).</small>
         </label>
         <div style={{ marginTop: "14px" }}>
           <label style={{ display: "block", fontSize: "12px", fontWeight: 750, color: "var(--muted)", marginBottom: "6px" }}>

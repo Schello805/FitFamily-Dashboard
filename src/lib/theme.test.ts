@@ -9,6 +9,12 @@ describe("Theme Management", () => {
     expect(automaticTheme(new Date("2026-07-01T20:30:00Z"))).toBe("dark");
     expect(automaticTheme(new Date("2026-07-01T20:30:00Z"), { ...DEFAULT_DISPLAY_SETTINGS, timeZone: "America/New_York" })).toBe("light");
   });
+  it("uses solar boundaries independently of the sleep timer", () => {
+    expect(automaticTheme(new Date("2026-12-21T16:00:00Z"))).toBe("dark");
+    expect(automaticTheme(new Date("2026-06-21T16:00:00Z"))).toBe("light");
+    expect(automaticTheme(new Date("2026-12-21T07:00:00Z"))).toBe("dark");
+    expect(automaticTheme(new Date("2026-12-21T08:00:00Z"))).toBe("light");
+  });
   it("resolves explicit light and dark themes", () => {
     expect(resolveTheme("light")).toBe("light");
     expect(resolveTheme("dark")).toBe("dark");

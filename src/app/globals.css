@@ -35,10 +35,10 @@
 }
 
 [data-theme="dark"] {
-  --bg: #0f2025;
-  --panel: #172b31;
-  --panel-soft: #1d353d;
-  --panel-overlay: rgba(10, 25, 29, 0.98);
+  --bg: #000;
+  --panel: #090909;
+  --panel-soft: #141414;
+  --panel-overlay: rgba(0,0,0,.98);
   --line: rgba(186, 230, 235, 0.14);
   --line-strong: rgba(186, 230, 235, 0.28);
   --text: #f4fbfa;
@@ -47,14 +47,14 @@
   --brand-bright: #67e8d2;
   --history-actual: #22d3ee;
   --danger: #fb7185;
-  --card-bg: linear-gradient(145deg, rgba(23,47,54,.96), rgba(15,34,39,.96));
+  --card-bg: #080808;
   --card-shadow: 0 18px 55px rgba(0,0,0,.35);
   --input-bg: rgba(0, 0, 0, 0.2);
   --subtle-bg: rgba(255, 255, 255, 0.035);
   --subtle-bg-hover: rgba(255, 255, 255, 0.07);
-  --ring-inner: #0e2227;
+  --ring-inner: #000;
   --ring-track: rgba(255, 255, 255, 0.08);
-  --modal-bg: #102226;
+  --modal-bg: #101010;
   --modal-backdrop: rgba(1, 8, 10, 0.78);
   --slider-track: rgba(255, 255, 255, 0.16);
   --radius: 26px;
@@ -81,6 +81,7 @@ body::before {
 }
 
 [data-theme="dark"] body::before {
+  display: none;
   opacity: .55;
   background:
     radial-gradient(circle at 18% -5%, rgba(45, 212, 191, .14), transparent 28%),
@@ -408,7 +409,7 @@ body:has(.quiet-overlay),
 .quiet-overlay {
   overflow: hidden;
 }
-.quiet-overlay { position: fixed; inset: 0; z-index: 50; border: 0; background: #010405; color: var(--text); display: flex; align-items: center; justify-content: center; flex-direction: column; cursor: pointer; text-align: center; padding: 24px; }
+.quiet-overlay { position: fixed; inset: 0; z-index: 50; border: 0; background: #000; color: var(--text); display: flex; align-items: center; justify-content: center; flex-direction: column; cursor: pointer; text-align: center; padding: 24px; }
 .quiet-content-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform 8s cubic-bezier(0.25, 1, 0.5, 1), opacity 3s ease; will-change: transform; }
 .quiet-overlay.is-dimmed .quiet-content-wrap { opacity: 0.65; }
 .quiet-overlay .quiet-time { font-size: clamp(80px, 14vw, 190px); line-height: .9; font-weight: 850; letter-spacing: -.07em; color: #d8e9e7; }
