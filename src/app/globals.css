@@ -361,6 +361,13 @@ body::before {
 .app-footer { min-height: 27px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; padding: 0 4px; }
 .app-footer a, .system-online { display: flex; align-items: center; gap: 6px; }
 .system-online i { width: 7px; height: 7px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 0 4px rgba(34,197,94,.15); }
+/* Lock both the page and the kiosk scroll area until the clock is dismissed. */
+html:has(.quiet-overlay),
+body:has(.quiet-overlay),
+.dashboard-shell:has(> .quiet-overlay),
+.quiet-overlay {
+  overflow: hidden;
+}
 .quiet-overlay { position: fixed; inset: 0; z-index: 50; border: 0; background: #010405; color: var(--text); display: flex; align-items: center; justify-content: center; flex-direction: column; cursor: pointer; text-align: center; padding: 24px; }
 .quiet-content-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform 8s cubic-bezier(0.25, 1, 0.5, 1), opacity 3s ease; will-change: transform; }
 .quiet-overlay.is-dimmed .quiet-content-wrap { opacity: 0.65; }
