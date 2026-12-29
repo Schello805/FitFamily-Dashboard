@@ -25,6 +25,8 @@ import { isWithinNightWindow } from "@/lib/display-time";
 import { Modal } from "@/components/modal";
 import { ConnectionStatus } from "@/components/connection-status";
 import { useDashboardConnection } from "@/components/use-dashboard-connection";
+import { FamilyCalendar } from "./family-calendar";
+import { messages } from "@/lib/family-progress";
 import { GymondoLaunch } from "@/components/gymondo-launch";
 
 type Weather = { temperature: number; apparent: number; code: number; updatedAt: string } | null;
@@ -76,7 +78,7 @@ export function GoalRing({ value, color, targetMinutes, targetPeriod, actualMinu
   );
 }
 
-function ProfileDashboardCard({ profile, clock }: { profile: DashboardProfile; clock: Date }) {
+function ProfileDashboardCard({ profile, clock, profiles }: { profiles: DashboardProfile[]; profile: DashboardProfile; clock: Date }) {
   return (
     <article className={`profile-card ${profile.activeTraining ? "is-active" : ""}`} style={{ "--profile": profile.color } as React.CSSProperties}>
       <div className="card-accent" />
@@ -94,7 +96,7 @@ function ProfileDashboardCard({ profile, clock }: { profile: DashboardProfile; c
         <div className="today"><strong>{profile.todayMinutes}</strong><span>Minuten heute</span></div>
       </div>
       <HealthDailyMetrics value={profile.healthEnergy} trend={profile.healthDailyTrend} clock={clock} />
-      {profile.trainingProgress && <div className="dashboard-level" aria-label={`Trainingslevel ${profile.trainingProgress.level}, automatischer Aufstieg`} title="1 abgeschlossene Trainingsminute = 1 Level-Fortschrittspunkt. Level 2 ab 150, Level 3 ab 450, Level 4 ab 900 Minuten. Kraft und Ausdauer zählen gleich; kein wöchentlicher Reset."><span key={profile.trainingProgress.level} className="level-value">★ Trainingslevel {profile.trainingProgress.level}</span><div role="progressbar" aria-label="Trainingslevel-Fortschritt" aria-valuemin={0} aria-valuemax={100} aria-valuenow={profile.trainingProgress.percent}><i style={{ width: `${profile.trainingProgress.percent}%` }} /></div><small>{profile.trainingProgress.nextThreshold === null ? "Maximum erreicht" : `Level ${profile.trainingProgress.level + 1} in ${profile.trainingProgress.remaining} Min.`}</small></div>}
+      {profile.trainingProgress && <div className="dashboard-level" aria-label={`Trainingslevel ${profile.trainingProgress.level}, automatischer Aufstieg`} title="1 abgeschlossene Trainingsminute = 1 Level-Fortschrittspunkt. Level 2 ab 150, Level 3 ab 450, Level 4 ab 900 Minuten. Kraft und Ausdauer zählen gleich; kein wöchentlicher Reset."><span key={profile.trainingProgress.level} className="level-value">★ Trainingslevel {profile.trainingProgress.level}</span><div role="progressbar" aria-label="Trainingslevel-Fortschritt" aria-valuemin={0} aria-valuemax={100} aria-valuenow={profile.trainingProgress.percent}><i style={{ width: `${profile.trainingProgress.percent}%` }} /></div><small>{profile.trainingProgress.nextThreshold === null ? "Maximum erreicht" : `Level ${profile.trainingProgress.level + 1} in ${profile.trainingProgress.remaining} Min.`}</small><FamilyCalendar profile={profile} profiles={profiles} /></div>}
       {profile.activeTraining && (
         <div className="active-strip">
           <div className="pulse-dot" />
@@ -173,8 +175,8 @@ export function Dashboard({
   useEffect(() => {
     let lastRecorded = Date.now();
     const handleActivity = (event: Event) => {
-      if (event.target instanceof Element && event.target.closest(".quiet-update")) return;
-      if ((event.type === "mousemove" || (event instanceof KeyboardEvent && event.key === "Tab")) && document.querySelector(".quiet-update")) return;
+      if (event.target instanceof Element && event.target.closest(".quiet-update, .quiet-tv")) return;
+      if ((event.type === "mousemove" || (event instanceof KeyboardEvent && event.key === "Tab")) && document.querySelector(".quiet-update, .quiet-tv")) return;
       const now = Date.now();
       if (now - lastRecorded > 2000) {
         lastRecorded = now;
@@ -287,6 +289,23 @@ export function Dashboard({
   }, [quietActive]);
   const isDimmed = isNight || (effectiveTimeout > 0 && idleMinutes >= effectiveTimeout + 15);
 
+  const notices = quietActive ? messages(profiles) : [];
+  const [tvStatus, setTvStatus] = useState("");
+  useEffect(() => {
+    if (!tvStatus || tvStatus === "VLC startet …") return;
+    const timer = window.setTimeout(() => setTvStatus(""), 12000);
+    return () => window.clearTimeout(timer);
+  }, [tvStatus]);
+  async function launchTv() {
+    setTvStatus("VLC startet …");
+    try {
+      await requestJson("/api/launch/tv", "VLC konnte nicht starten.", { method: "POST" });
+      setTvStatus("VLC · Wiedergabeliste → Lokales Netzwerk → UPnP");
+    } catch (error) {
+      setTvStatus(error instanceof Error ? error.message : "VLC nicht erreichbar.");
+    }
+  }
+
   const pixelShift = useMemo(() => {
     if (!quietActive) return { x: 0, y: 0 };
     // Burn-In-Schutz: Berechnet alle 4 Minuten eine sanfte Position (-18px bis +18px)
@@ -300,6 +319,7 @@ export function Dashboard({
 
   function wakeUp() {
     setLastActivity(Date.now());
+    setTvStatus("");
     setQuietDismissed(true);
     setManualQuietActive(false);
   }
@@ -365,7 +385,7 @@ export function Dashboard({
       </DashboardHeader>
 
       <section className="profile-grid" aria-label="Familienprofile">
-        {profiles.map((profile) => <ProfileDashboardCard key={profile.id} profile={profile} clock={clock} />)}
+        {profiles.map((profile) => <ProfileDashboardCard profiles={profiles} key={profile.id} profile={profile} clock={clock} />)}
       </section>
 
       <footer className="app-footer">
@@ -393,11 +413,13 @@ export function Dashboard({
               </div>
             )}
             <strong>{isNight ? "Nachtruhe" : "Ruhemodus"}</strong>
+            <span className="quiet-notice">{tvStatus || notices[Math.floor(clock.getTime()/30000) % notices.length]}</span>
             <small>Zum Aufwecken berühren oder Taste drücken</small>
           </div>
         </button>
       )}
 
+      {quietActive && <button className="quiet-tv" disabled={tvStatus === "VLC startet …"} onClick={launchTv}>Fernsehen</button>}
       {quietActive && availableUpdate && (
         <a className="quiet-update" href="/verwaltung#update">Update {availableUpdate} installieren</a>
       )}

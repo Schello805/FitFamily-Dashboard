@@ -145,6 +145,7 @@ export type ActivityTrendPoint = {
 };
 
 export type DashboardProfile = Profile & {
+  progress?: ReturnType<typeof import("./family-progress").progress>;
   weeklyRecap?: import("@/lib/weekly-recap").WeeklyRecap;
   healthEnergy?: { date: string; activeEnergyKcal: number; updatedAt: string; latestReceivedAt?: string; sourceName?: string | null; goalKcal?: number; goalPercent?: number; goalSteps?: number; stepCount?: number | null } | null;
   healthDailyTrend?: { date: string; activeEnergyKcal: number | null; stepCount: number | null; sourceName?: string | null; updatedAt?: string | null }[];

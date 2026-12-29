@@ -361,7 +361,25 @@ body::before {
 .app-footer { min-height: 27px; display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; padding: 0 4px; }
 .app-footer a, .system-online { display: flex; align-items: center; gap: 6px; }
 .system-online i { width: 7px; height: 7px; background: #22c55e; border-radius: 50%; box-shadow: 0 0 0 4px rgba(34,197,94,.15); }
-.quiet-update {
+.series-link {
+  position: relative; z-index: 3; border: 0; border-radius: 10px; padding: 3px 7px;
+  background: var(--subtle-bg); color: var(--text); font: inherit; font-weight: 750; cursor: pointer;
+}
+.family-calendar { width: min(1050px,96vw); max-height: 94dvh; overflow: auto; padding: 20px; border-radius: 22px; background: var(--bg); color: var(--text); }
+.family-calendar header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; }
+.family-calendar h2, .family-calendar h3 { margin: 8px 0; }
+.family-calendar button { background: var(--subtle-bg); color: var(--text); border: 0; border-radius: 7px; padding: 10px 15px; cursor: pointer; }
+.family-goals, .year-months { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 12px; }
+.family-goals progress { display: block; width: 100%; accent-color: #109a8e; }
+.month-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 3px; margin-top: 4px; }
+.family-calendar .month-days button { padding: 0; height: clamp(20px,3vh,32px); min-height: 0; min-width: 0; font-size: 11px; }
+.month-days button[style*="background"] { color: #04221e; }
+.month-days button[data-high=true] { color: white; }
+.dashboard-level button.series-link { min-height: 0; height: auto; font-size: max(10px,1em); }
+.month-days button:disabled { opacity: .25; }
+.month-days button[aria-pressed=true] { outline: 2px solid var(--text); }
+.quiet-notice { margin-top: 12px; color: #99c9c4; font-size: clamp(14px,2vw,24px); }
+.quiet-tv, .quiet-update {
   position: fixed;
   z-index: 51;
   top: max(10px, env(safe-area-inset-top));
@@ -374,7 +392,15 @@ body::before {
   font-size: 15px;
   font-weight: 600;
 }
-.quiet-overlay:has(+ .quiet-update) .quiet-time { font-size: min(clamp(80px, 14vw, 190px), 26dvh); }
+.quiet-tv { left: 12px; right: auto; cursor: pointer; }
+.quiet-overlay .quiet-content-wrap { max-width: 100%; }
+@media (max-width: 440px) {
+  .quiet-tv, .quiet-update { padding: 12px 8px; font-size: 12px; }
+}
+@media (max-height: 560px) {
+  .quiet-overlay .quiet-content-wrap .quiet-time { font-size: 21dvh; }
+  .quiet-overlay .quiet-content-wrap > :is(strong,small,.quiet-date,.quiet-weather,.quiet-notice) { margin-top: 5px; font-size: 14px; }
+}
 /* Lock both the page and the kiosk scroll area until the clock is dismissed. */
 html:has(.quiet-overlay),
 body:has(.quiet-overlay),

@@ -1,3 +1,4 @@
+import { progress } from "./family-progress";
 import { asNumber, asString, db } from "@/lib/db";
 import type { DashboardProfile, Profile, TrainingType } from "@/lib/domain";
 import { getAvatarProgress, getFitnessStageCount, getProfileAge, movementTargetForAge, SCORE_MULTIPLIER } from "@/lib/domain";
@@ -63,7 +64,7 @@ export async function getDashboardData(): Promise<DashboardProfile[]> {
     // Unlike kcal and steps, movement minutes take part in the score. Read the
     // complete history so corrections from a 30-day import are reflected
     // retroactively instead of being permanently added at import time.
-    client.execute("SELECT profile_id, date, training_minutes FROM health_energy_daily WHERE training_minutes IS NOT NULL AND training_minutes > 0")
+    client.execute({ sql: "SELECT profile_id, date, training_minutes, step_count FROM health_energy_daily WHERE date <= ? AND (training_minutes > 0 OR date >= ?)", args: [healthToday, healthToday.slice(0, 7) + "-01"] })
   ]);
   const recentEnergyByProfile = new Map<string, Map<string, { activeEnergyKcal: number; stepCount: number | null; sourceName: string | null; updatedAt: string }>>();
   for (const row of energyRows.rows) {
@@ -76,8 +77,13 @@ export async function getDashboardData(): Promise<DashboardProfile[]> {
   const goalRows = await client.execute("SELECT key,value FROM settings WHERE key LIKE 'health_energy_goal:%' OR key LIKE 'health_step_goal:%' OR key LIKE 'training_weekly_goal:%'");
   const energyGoals = new Map(goalRows.rows.map(row => [String(row.key), row.value]));
   const healthMovementMinutesByProfile = new Map<string, Map<string, number>>();
+  const monthSteps = new Map<string, number>();
   for (const row of movementRows.rows) {
     const profileId = String(row.profile_id);
+    if (String(row.date).startsWith(healthToday.slice(0, 7))) {
+      monthSteps.set(profileId, (monthSteps.get(profileId) ?? 0) + Number(row.step_count ?? 0));
+    }
+    if (!row.training_minutes) continue;
     const days = healthMovementMinutesByProfile.get(profileId) ?? new Map<string, number>();
     days.set(String(row.date), Number(row.training_minutes));
     healthMovementMinutesByProfile.set(profileId, days);
@@ -295,6 +301,7 @@ export async function getDashboardData(): Promise<DashboardProfile[]> {
 
     return {
       ...profile,
+      progress: progress(dailyActivity, healthToday, target.minutes * (target.period === "Tag" ? 7 : 1), monthSteps.get(profileId) ?? 0),
       weeklyRecap: weeklyRecap(now, profileSegments.map(segment => ({
         startedAt: String(segment.started_at), endedAt: asString(segment.ended_at),
         type: String(segment.type) as TrainingType,

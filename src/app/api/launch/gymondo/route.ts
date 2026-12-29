@@ -26,7 +26,7 @@ export async function POST(request: Request) {
         if (!error) return resolve();
         const detail = stderr.trim().replace(/\s+/g, " ").slice(0, 220);
         reject(new Error(detail || error.message));
-      });
+      }).stdin?.end();
     });
     await writeAdminLog("dashboard.gymondo.started", "info", "Gymondo wurde in einem eigenen Fenster gestartet.").catch(() => undefined);
     return NextResponse.json({ ok: true, message: "Gymondo wird geöffnet." }, { status: 202, headers: { "Cache-Control": "no-store" } });

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Root-owned fixed helper. It accepts no arguments and only starts the reviewed
-# Gymondo launcher for the current local desktop session.
+# desktop launchers. Only the literal tv request selects VLC.
 [[ $EUID -eq 0 && $# -eq 0 ]] || exit 1
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 APP_DIR=/opt/fitfamily/current
@@ -33,6 +33,17 @@ user_uid="$(id -u "$target_user")"
 runtime_dir="/run/user/$user_uid"
 [[ -d "$user_home" ]] || fail "Das Home-Verzeichnis der Desktop-Anmeldung fehlt."
 [[ -d "$runtime_dir" ]] || fail "Die grafische Desktop-Sitzung ist noch nicht bereit."
+
+if [[ ! -t 0 ]] && IFS= read -r -t 1 mode && [[ "$mode" == tv ]]; then
+  [[ "$user_uid" != 0 && -n "$session_id" ]] || fail "Lokale Anmeldung erforderlich."
+  player=/usr/bin/vlc
+  [[ -x "$player" ]] || player=/snap/bin/vlc
+  [[ -x "$player" ]] || fail "VLC fehlt."
+  exec runuser -u "$target_user" -- env HOME="$user_home" XDG_RUNTIME_DIR="$runtime_dir" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" \
+    systemd-run --user --collect --unit=fitfamily-tv --property=Type=exec \
+    "$player" --services-discovery=upnp --fullscreen --no-video-title-show
+fi
 
 # An earlier privileged launch may have created the dedicated browser profile
 # as root. Repair only these fixed, application-owned directories before the
