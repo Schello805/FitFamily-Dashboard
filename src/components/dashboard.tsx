@@ -172,7 +172,9 @@ export function Dashboard({
   // Inaktivitäts-Tracking: Bei jeder Interaktion Timer zurücksetzen
   useEffect(() => {
     let lastRecorded = Date.now();
-    const handleActivity = () => {
+    const handleActivity = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest(".quiet-update")) return;
+      if ((event.type === "mousemove" || (event instanceof KeyboardEvent && event.key === "Tab")) && document.querySelector(".quiet-update")) return;
       const now = Date.now();
       if (now - lastRecorded > 2000) {
         lastRecorded = now;
@@ -267,6 +269,22 @@ export function Dashboard({
   const effectiveTimeout = isNight ? displaySettings.nightIdleTimeoutMinutes : displaySettings.idleTimeoutMinutes;
   const isTimeoutReached = effectiveTimeout > 0 && idleMinutes >= effectiveTimeout;
   const quietActive = !hasActiveTraining && !quietDismissed && (manualQuietActive || isTimeoutReached);
+  const [availableUpdate, setAvailableUpdate] = useState<string | null>(null);
+  useEffect(() => {
+    if (!quietActive) return;
+    const controller = new AbortController();
+    async function check() {
+      try {
+        const result = await requestJson<{ update: string | null }>("/api/version/update", "Updateprüfung fehlgeschlagen", {
+          cache: "no-store", signal: controller.signal
+        });
+        if (!controller.signal.aborted) setAvailableUpdate(result.update);
+      } catch { /* Keep the last confirmed notice during network outages. */ }
+    }
+    void check();
+    const timer = window.setInterval(check, 300_000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [quietActive]);
   const isDimmed = isNight || (effectiveTimeout > 0 && idleMinutes >= effectiveTimeout + 15);
 
   const pixelShift = useMemo(() => {
@@ -380,6 +398,9 @@ export function Dashboard({
         </button>
       )}
 
+      {quietActive && availableUpdate && (
+        <a className="quiet-update" href="/verwaltung#update">Update {availableUpdate} installieren</a>
+      )}
       {showQrModal && activeQr && (
         <Modal onClose={() => setShowQrModal(false)}>
           <div className="qr-modal" role="dialog" aria-modal="true" aria-labelledby="dashboard-qr-title">

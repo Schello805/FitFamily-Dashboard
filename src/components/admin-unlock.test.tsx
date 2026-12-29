@@ -88,6 +88,19 @@ it("does not display saved success for a different running revision", async () =
   expect(screen.queryByText(/erfolgreich installiert/i)).not.toBeInTheDocument();
 });
 
+it("opens the installation confirmation from the idle clock without installing automatically", async () => {
+  window.history.replaceState(null, "", "/verwaltung#update");
+  request.mockImplementation(async url => {
+    if (url === "/api/admin/verify") return authorized;
+    if (url === "/api/admin/update") return { hasUpdate: true, latestCommit: "abcdef0", latestVersion: "0.3.93" };
+    return {};
+  });
+  render(<AdminView equipment={[]} exercises={[]} />);
+  expect(await screen.findByRole("button", { name: "Jetzt installieren" })).toBeInTheDocument();
+  expect(window.location.hash).toBe("");
+  expect(request.mock.calls.some(([url,, init]) => url === "/api/admin/update" && init?.method === "POST")).toBe(false);
+});
+
 it("installs updates using the existing session without another PIN or PIN payload", async () => {
   request.mockImplementation(async (url, _message, init) => {
     if (url === "/api/admin/verify") return authorized;

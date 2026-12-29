@@ -168,7 +168,7 @@ export function AdminView({
     () => "system" as ThemeSetting
   );
 
-  async function checkUpdate() {
+  async function checkUpdate(promptInstall = false) {
     setCheckingUpdate(true);
     try {
       const data = await requestJson<UpdateInfo>(
@@ -177,6 +177,7 @@ export function AdminView({
         { cache: "no-store" }
       );
       setUpdateInfo(data);
+      if (promptInstall && data.hasUpdate) requestApplyUpdate(data);
     } catch (error) {
       const message = error instanceof ApiRequestError ? error.message : "Update-Server konnte nicht erreicht werden.";
       setNotice(message);
@@ -259,12 +260,12 @@ export function AdminView({
     }, 3000);
   }
 
-  function requestApplyUpdate() {
+  function requestApplyUpdate(info = updateInfo) {
     setConfirmPin("");
     setConfirmPinError("");
     setConfirmModal({
       title: "Update installieren?",
-      badge: updateInfo?.latestCommit ? `Build ${updateInfo.latestCommit}` : undefined,
+      badge: info?.latestCommit ? `Build ${info.latestCommit}` : undefined,
       description: "Vorher wird eine Datenbanksicherung erstellt. Danach wird das Update installiert und das Dashboard neu gestartet. Währenddessen ist es kurz nicht erreichbar.",
       icon: "update",
       confirmLabel: "Jetzt installieren",
@@ -375,7 +376,12 @@ export function AdminView({
         setDisplaySettings(result.displaySettings);
         cacheDisplaySettings(result.displaySettings);
       }
-      void checkUpdate();
+      const fromClock = window.location.hash === "#update";
+      if (fromClock) {
+        window.history.replaceState(null, "", window.location.pathname);
+        setActiveAdminSection("daten");
+      }
+      void checkUpdate(fromClock && !sessionStorage.getItem(UPDATE_JOB_KEY));
     } catch (error) {
       if (pinToTest) setPin("");
       if (error instanceof ApiRequestError) {
@@ -1246,7 +1252,7 @@ export function AdminView({
           countdown={updateCountdown}
           onDismissSuccess={() => setPostUpdateSuccess(null)}
           onCheck={() => void checkUpdate()}
-          onInstall={requestApplyUpdate}
+          onInstall={() => requestApplyUpdate()}
         />
         <AdminSystemStatusPanel status={systemStatus} loading={loadingSystemStatus} onRefresh={() => void refreshSystemStatus()} />
 
